@@ -29,7 +29,7 @@ match_elements_with_times (current : next) list parsed =
      in match_elements_with_times next list (parsed ++ [(current, count)])
 
 topThree :: [(Int, Int)] -> [(Int, Int)]
-topThree xs = take 3 (sortOn (Down . snd) xs)
+topThree xs = take 3 (sortOn snd xs)
 
 puzzle :: [Int] -> Int
 puzzle input =
