@@ -1,8 +1,12 @@
+import Data.List (find, sortOn)
+import Data.Maybe (fromMaybe)
+import Debug.Trace (trace, traceShowId)
+
 -- Follow a series of waypoints
 -- Red, Orange, Yellow, Green, Blue and Violet
 
 data Waypoint = Red | Orange | Yellow | Green | Blue | Violet
-    deriving (Eq)
+    deriving (Eq, Show)
 
 double_pattern :: [Waypoint]
 double_pattern =
@@ -20,6 +24,32 @@ puzzle (waypoint : waypoints) dist =
         count = length necessarySteps
      in puzzle waypoints (dist + count)
 
+-- For part 2: I have a stocked number of moves and we need to rearrage them.
+
+counts :: (Eq a) => [a] -> [(a, Int)]
+counts [] = []
+counts (x : xs) =
+    let elements = length (filter (== x) xs) + 1
+        rest = filter (/= x) xs
+     in [(x, elements)] ++ counts rest
+
+pickBestMovement :: Waypoint -> [Waypoint] -> Waypoint
+pickBestMovement current available =
+    let pairs = map (\movement -> (movement, length (steps current movement))) available
+     in (fst . last . sortOn snd) pairs
+
+orderWaypoints :: Waypoint -> [(Waypoint, Int)] -> [Waypoint]
+orderWaypoints current [] = []
+orderWaypoints current validMovements =
+    let available = map fst validMovements
+        best = pickBestMovement current available
+        bestPair = fromMaybe (Red, 0) (find (\x -> fst x == best) validMovements)
+        newPairReplacement = if (snd bestPair) - 1 <= 0 then [] else [(fst bestPair, (snd bestPair) - 1)]
+        newOccurrences = (filter (\x -> fst x /= best) validMovements) ++ newPairReplacement
+     in [best] ++ orderWaypoints best newOccurrences
+
+-- Other fucntions
+
 charToWaypoint :: Char -> Waypoint
 charToWaypoint c = case c of
     'r' -> Red
@@ -30,9 +60,23 @@ charToWaypoint c = case c of
     'v' -> Violet
     _ -> error "Chracter has not been found"
 
+waypointToChar :: Waypoint -> Char
+waypointToChar waypoint = case waypoint of
+    Red -> 'r'
+    Orange -> 'o'
+    Yellow -> 'y'
+    Green -> 'g'
+    Blue -> 'b'
+    Violet -> 'v'
+
 main :: IO ()
 main = do
     contents <- readFile "inputs/2.txt"
     let waypoints = map charToWaypoint contents
-    let result = puzzle ([Red] ++ waypoints) 0
-    print result
+    let validMovements = counts waypoints
+    let ordered = orderWaypoints Red validMovements
+    let orderedMovementString = map waypointToChar ordered
+    let thatDistance = puzzle ([Red] ++ ordered) 0
+    print validMovements
+    print orderedMovementString
+    print thatDistance
