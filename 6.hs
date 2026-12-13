@@ -106,6 +106,86 @@ solve lights =
              in length (nub ds) == 1
      in head (filter isCenter candidates)
 
+type Coord = (Int, Int)
+
+distancesFrom :: [Light] -> Int -> Map.Map Int Int
+distancesFrom lights n =
+    discoverAllNeighbours
+        lights
+        (Set.singleton n)
+        (Set.singleton n)
+        0
+        (Map.singleton n 0)
+
+reconstructGrid :: [Light] -> Map.Map Int Coord
+reconstructGrid lights =
+    let corners = filter isCorner lights
+
+        cornerA = lightId (head corners)
+        distancesA = distancesFrom lights cornerA
+
+        otherCorners = filter (/= cornerA) (map lightId corners)
+
+        side = minimum (map (distancesA Map.!) otherCorners)
+
+        cornerB =
+            head
+                (filter (\x -> distancesA Map.! x == side) otherCorners)
+
+        distancesB = distancesFrom lights cornerB
+
+        coordinates n =
+            let da = distancesA Map.! n
+                db = distancesB Map.! n
+                x = (da - db + side) `div` 2
+                y = (da + db - side) `div` 2
+             in (x, y)
+     in Map.fromList
+            [(lightId l, coordinates (lightId l)) | l <- lights]
+
+orientations :: [Coord -> Coord]
+orientations =
+    [ \(x, y) -> (x, y)
+    , \(x, y) -> (-y, x)
+    , \(x, y) -> (-x, -y)
+    , \(x, y) -> (y, -x)
+    , \(x, y) -> (-x, y)
+    , \(x, y) -> (-y, -x)
+    , \(x, y) -> (x, -y)
+    , \(x, y) -> (y, x)
+    ]
+
+addCoords :: Coord -> Coord -> Coord
+addCoords (x, y) (a, b) = (x + a, y + b)
+
+subtractCoords :: Coord -> Coord -> Coord
+subtractCoords (x, y) (a, b) = (x - a, y - b)
+
+orientGrid :: Map.Map Int Coord -> Map.Map Int Coord
+orientGrid grid =
+    let orient transformation =
+            let rotated = Map.map transformation grid
+
+                translation =
+                    subtractCoords (47, 30) (rotated Map.! 1)
+             in Map.map (addCoords translation) rotated
+
+        possibleGrids = map orient orientations
+
+        matches grid =
+            grid Map.! 1 == (47, 30)
+                && grid Map.! 2 == (29, 59)
+                && grid Map.! 3 == (56, 35)
+     in fromMaybe
+            (error "No valid orientation found")
+            (find matches possibleGrids)
+
+solve2 :: [Light] -> Coord
+solve2 lights =
+    let grid = reconstructGrid lights
+        orientedGrid = orientGrid grid
+     in orientedGrid Map.! 2026
+
 main :: IO ()
 main = do
     contents <- readFile "inputs/6.txt"
@@ -113,6 +193,8 @@ main = do
     let lights = updateLights rawLights
     let corners = filter isCorner lights
     let solution = solve lights
+    let secondSolution = solve2 lights
     print lights
     print corners
     print solution
+    print secondSolution
