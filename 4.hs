@@ -22,6 +22,7 @@ barcodeFromString str =
             'b' -> Blue
             'v' -> Violet
             '?' -> Unknown
+            b -> error ("Unexpected character found in source " ++ show b)
 
 patternCost :: [BarcodeElement] -> Int
 patternCost = length
@@ -57,7 +58,9 @@ minimumPatternLength pattern =
 main :: IO ()
 main = do
     contents <- readFile "inputs/4.txt"
-    let differentBarcodes = map barcodeFromString (lines contents)
+    let contentsWithoutNewline = filter (/= '\n') contents
+    print contentsWithoutNewline
+    let differentBarcodes = map barcodeFromString [contentsWithoutNewline]
     let minimumForEach = map minimumPatternLength differentBarcodes
     let result = sum minimumForEach
     print result
