@@ -14,7 +14,45 @@ findPassword stepStr start finalLength step =
         else
             take finalLength (drop (start - 1) stepStr)
 
+lengthAfter :: Integer -> Integer -> Integer
+lengthAfter initialLength n =
+    initialLength + n * (n + 1) `div` 2
+
+findStep :: Integer -> Integer -> Integer
+findStep initialLength index =
+    search 0 (index + 1)
+  where
+    search low high
+        | low >= high = low
+        | lengthAfter initialLength mid > index =
+            search low mid
+        | otherwise =
+            search (mid + 1) high
+      where
+        mid = (low + high) `div` 2
+
+characterAt :: String -> Integer -> Char
+characterAt original index
+    | index < initialLength =
+        original !! fromIntegral index
+    | otherwise =
+        let n = findStep initialLength index
+            previousLength = lengthAfter initialLength (n - 1)
+            offset = index - previousLength
+            sourceIndex = 2 * n - 2 - offset
+         in characterAt original sourceIndex
+  where
+    initialLength = fromIntegral (length original)
+
+findPassword2 :: String -> Int -> Int -> Int -> String
+findPassword2 stepStr start finalLength step =
+    if (length stepStr) < (start + finalLength)
+        then
+            findPassword2 (executeStep stepStr step) start finalLength (step + 1)
+        else
+            take finalLength (drop (start - 1) stepStr)
+
 main :: IO ()
 main = do
-    let result = findPassword "qkftmdcw" 1485 16 1
+    let result = findPassword2 "qkftmdcw" (1485 + 100000000000000) 16 1
     print result
