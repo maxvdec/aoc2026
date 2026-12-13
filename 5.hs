@@ -2,6 +2,8 @@ import Control.Monad (replicateM)
 import Data.List (delete, nub, permutations)
 import Data.List.Split (split, splitOn)
 import Data.Maybe (catMaybes)
+import Data.Set (Set)
+import Data.Set qualified as Set
 import Debug.Trace (trace)
 import Numeric (showOct)
 
@@ -61,7 +63,7 @@ executeOperations operations =
 findAllOperations :: [Operation] -> [Int]
 findAllOperations possibilities =
     -- We can actually ignore the possibility of not touching anything because it does not contribute
-    let variants = concatMap (\n -> replicateM n possibilities) [0 .. 3]
+    let variants = permutations possibilities
      in executeOperations (trace ("PERMUTATIONS: " ++ show variants) variants)
 
 solve :: [Operation] -> Int
@@ -70,11 +72,38 @@ solve ops =
         filterEqual = nub possibilities
      in sum filterEqual
 
+-- Find all the possible outcomes for a number
+allPossibleOutcomes :: [Operation] -> Int -> [Int]
+allPossibleOutcomes op n = map (executeOperation n) op
+
+-- From a list of operations and a set of discovered numbers and a explorable number, return a set of newly discovered numbers
+discoverNumbers :: [Operation] -> Set Int -> Int -> Set Int
+discoverNumbers ops discovered n =
+    let allNumbers = allPossibleOutcomes ops n
+        notHigher = filter (<= 9999) allNumbers
+        newSet = Set.union discovered (Set.fromList notHigher)
+     in Set.difference newSet discovered
+
+discoverAllNumbers :: [Operation] -> Set Int -> Set Int -> Set Int
+discoverAllNumbers ops discovered explorable =
+    let explorableList = Set.toList explorable
+        newNumbers = map (discoverNumbers ops discovered) explorableList
+        combinedNew = Set.unions newNumbers
+     in if Set.null combinedNew
+            then discovered
+            else
+                discoverAllNumbers ops (Set.union discovered combinedNew) combinedNew
+
+solve2 :: [Operation] -> Int
+solve2 ops =
+    let allCombinations = discoverAllNumbers ops (Set.singleton 0) (Set.singleton 0)
+     in sum (Set.toList allCombinations)
+
 main :: IO ()
 main = do
     contents <- readFile "inputs/5.txt"
     let splitted = splitOn " " contents
     let validOperations = catMaybes (map parseToOperation splitted)
-    let solution = solve validOperations
+    let solution = solve2 validOperations
     print validOperations
     print solution
